@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Заявка на покупку звёзд</title>
+<style>
+  :root {
+    --bg: #0f1420;
+    --panel: #171d2b;
+    --border: #2a3245;
+    --text: #e8ebf2;
+    --muted: #8b93a7;
+    --accent: #f2b84b;
+    --accent-dim: #3a3320;
+    --danger: #e0617a;
+    --ok: #5cc98a;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f3f2ef;
+      --panel: #ffffff;
+      --border: #ddd8cc;
+      --text: #1c1a16;
+      --muted: #74706a;
+      --accent: #b3791f;
+      --accent-dim: #f3e4c2;
+      --danger: #b8304a;
+      --ok: #2f8a58;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    padding-top: calc(24px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  .card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px 26px;
+  }
+  h1 {
+    font-size: 21px;
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+  }
+  .sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0 0 24px;
+    line-height: 1.5;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin: 18px 0 6px;
+  }
+  input {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 12px;
+    color: var(--text);
+    font-size: 15px;
+    font-family: inherit;
+  }
+  input:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+  button {
+    width: 100%;
+    margin-top: 26px;
+    background: var(--accent);
+    color: #1a1406;
+    border: none;
+    border-radius: 8px;
+    padding: 13px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+  .status {
+    margin-top: 14px;
+    font-size: 13px;
+    min-height: 18px;
+  }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--danger); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Заявка на покупку звёзд</h1>
+    <p class="sub">Заполни форму — заявка придёт прямо в Discord, и её рассмотрят.</p>
+
+    <form id="form">
+      <label for="username">Discord-юзернейм</label>
+      <input id="username" required autocomplete="off" placeholder="например, nick#0000 или @nick">
+
+      <label for="nick">Игровой никнейм</label>
+      <input id="nick" required autocomplete="off" placeholder="твой ник в игре">
+
+      <label for="stars">Количество звёзд для покупки</label>
+      <input id="stars" type="number" min="1" required autocomplete="off" placeholder="например, 50">
+
+      <button type="submit" id="btn">Отправить заявку</button>
+      <p class="status" id="status" role="status"></p>
+    </form>
+  </div>
+
+<script>
+const WEBHOOK_URL = "https://discord.com/api/webhooks/1576253366370041979/A_kMnoPMB_2rh3YEGPIbMLePRz9zzU4Ph5npdqvFrKqJQ31Ad4--HTh71ClZqfXaBs7s";
+const ROLE_ID = "1480247478405038110";
+
+const form = document.getElementById("form");
+const btn = document.getElementById("btn");
+const status = document.getElementById("status");
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  status.textContent = "";
+  status.className = "status";
+  btn.disabled = true;
+  btn.textContent = "Отправка...";
+
+  const username = document.getElementById("username").value.trim();
+  const nick = document.getElementById("nick").value.trim();
+  const stars = document.getElementById("stars").value.trim();
+
+  const content =
+    `<@&${ROLE_ID}> Новая заявка на покупку звёзд\n` +
+    `**Discord:** ${username}\n` +
+    `**Игровой никнейм:** ${nick}\n` +
+    `**Количество звёзд:** ${stars}`;
+
+  try {
+    const res = await fetch(WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content })
+    });
+
+    if (res.ok) {
+      status.textContent = "Заявка отправлена. Жди, скоро свяжутся.";
+      status.className = "status ok";
+      form.reset();
+    } else {
+      status.textContent = "Не получилось отправить. Попробуй ещё раз.";
+      status.className = "status err";
+    }
+  } catch (err) {
+    status.textContent = "Ошибка соединения. Проверь интернет и попробуй снова.";
+    status.className = "status err";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Отправить заявку";
+  }
+});
+</script>
+</body>
+</html>
